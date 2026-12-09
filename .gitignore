@@ -1,0 +1,18 @@
+
+# Java and Maven
+target/
+*.class
+*.log
+
+# IDE files
+.metadata/
+.sonarlint/
+.settings/
+.classpath
+.project
+.sts4-cache/
+
+# Sensitive files
+.env
+.env.*
+!.env.example
