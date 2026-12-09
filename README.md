@@ -140,13 +140,13 @@ Before running the application, make sure you have:
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/digital-banking-system.git
+git clone https://github.com/niteshkumarsaini/Digital-Banking-System.git
 ```
 
 ### 2. Navigate to the project
 
 ```bash
-cd digital-banking-system
+cd Digital-Banking-System
 ```
 
 ### 3. Configure dependencies
