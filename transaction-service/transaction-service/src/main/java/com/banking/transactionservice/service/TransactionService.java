@@ -16,6 +16,7 @@ import com.banking.transactionservice.dto.TransferRequest;
 import com.banking.transactionservice.entity.Transaction;
 import com.banking.transactionservice.enums.TransactionStatus;
 import com.banking.transactionservice.enums.TransactionType;
+import com.banking.transactionservice.event.FraudDetectedEvent;
 import com.banking.transactionservice.event.RefundNotificationEvent;
 import com.banking.transactionservice.event.TransactionInitiatedEvent;
 import com.banking.transactionservice.repository.TransactionRepository;
@@ -32,6 +33,7 @@ public class TransactionService {
 	private static final String TRANSACTION_INITIATED_TOPIC = "transaction.initiated";
 	private static final String TRANSACTION_COMPLETED_TOPIC = "transaction.completed";
 	private static final String TRANSACTION_REFUNDED_TOPIC = "transaction.refunded";
+	private static final String FRAUD_DETECTED_TOPIC=
 	private final AccountServiceClient accountServiceClient;
 	private final KafkaTemplate<String, Object> kafkaTemplate;
 	private final RedisTemplate<String, String> redisTemplate;
@@ -111,7 +113,7 @@ public class TransactionService {
 				.setFailureReason(reason + " - SAGA Compensation executed, amount refunded at " + LocalDateTime.now());
 		transactionRepository.save(transaction);
 
-		// PUBLISH refund event - Notification service will alert user
+		// Publish refund event - Notification service will alert user
 		RefundNotificationEvent refundEvent = RefundNotificationEvent.builder().transactionId(transaction.getId())
 				.senderAccountNumber(transaction.getSenderAccountNumber()).amount(transaction.getAmount())
 				.reason(reason).build();
@@ -122,7 +124,10 @@ public class TransactionService {
 	}
 
 	private void blockAccountAndCompensate(Transaction transaction, String reason) {
-
+		// Publish fraud.detected -> Account Service will block account
+		FraudDetectedEvent fraudEvent = FraudDetectedEvent.builder().transactionId(transaction.getId())
+				.accountNumber(transaction.getSenderAccountNumber()).reason(reason).build();
+		kafkaTemplate.send(FRAUD_DETECTED_TOPIC, fraudEvent.g)
 	}
 
 	private TransactionResponse mapToTransactionResponse(Transaction transaction) {
