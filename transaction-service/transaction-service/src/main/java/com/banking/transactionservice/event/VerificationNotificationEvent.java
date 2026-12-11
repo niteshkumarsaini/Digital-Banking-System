@@ -12,9 +12,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class VerificationNotificationEvent {
-	private String transactionId;
-	private String accountNumber;
-	private String reason;
-	private String otp;
-	private BigDecimal amount;
+  private String transactionId;
+  private String accountNumber;
+  private String reason;
+  private String otp;
+  private BigDecimal amount;
 }

@@ -10,6 +10,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class FraudCheckResult {
-	private boolean fraud;
-	private String reason;
+  private boolean fraud;
+  private String reason;
 }

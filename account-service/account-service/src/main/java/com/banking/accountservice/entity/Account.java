@@ -26,29 +26,29 @@ import lombok.NoArgsConstructor;
 @Entity
 @Builder
 public class Account {
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private String id;
-	@Column(nullable = false, unique = true)
-	private String accountNumber;
-	@Column(nullable = false)
-	private String accountHolderName;
-	@Column(nullable = false, unique = true)
-	private String email;
-	@Column(nullable = false)
-	private String phone;
-	@Column(nullable = false)
-	@Enumerated(EnumType.STRING)
-	private AccountType accountType;
-	@Column(nullable = false)
-	@Enumerated(EnumType.STRING)
-	private AccountStatus status;
-	@Column(nullable = false, precision = 15, scale = 2)
-	private BigDecimal balance;
-	@Column(nullable = false, precision = 15, scale = 2)
-	private BigDecimal dailyTransactionLimit;
-	@CreationTimestamp
-	private LocalDateTime createdAt;
-	@UpdateTimestamp
-	private LocalDateTime updatedAt;
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private String id;
+  @Column(nullable = false, unique = true)
+  private String accountNumber;
+  @Column(nullable = false)
+  private String accountHolderName;
+  @Column(nullable = false, unique = true)
+  private String email;
+  @Column(nullable = false)
+  private String phone;
+  @Column(nullable = false)
+  @Enumerated(EnumType.STRING)
+  private AccountType accountType;
+  @Column(nullable = false)
+  @Enumerated(EnumType.STRING)
+  private AccountStatus status;
+  @Column(nullable = false, precision = 15, scale = 2)
+  private BigDecimal balance;
+  @Column(nullable = false, precision = 15, scale = 2)
+  private BigDecimal dailyTransactionLimit;
+  @CreationTimestamp
+  private LocalDateTime createdAt;
+  @UpdateTimestamp
+  private LocalDateTime updatedAt;
 }

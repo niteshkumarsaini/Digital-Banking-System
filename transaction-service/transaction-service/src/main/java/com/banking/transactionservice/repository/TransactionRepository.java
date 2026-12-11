@@ -10,7 +10,7 @@ import com.banking.transactionservice.entity.Transaction;
 
 @Repository
 public interface TransactionRepository extends JpaRepository<Transaction, String> {
-	public List<Transaction>findBySenderAccountNumberOrderByCreatedAtDesc(String accountNumber);
-	
+  public List<Transaction>findBySenderAccountNumberOrderByCreatedAtDesc(String accountNumber);
+  
 
 }

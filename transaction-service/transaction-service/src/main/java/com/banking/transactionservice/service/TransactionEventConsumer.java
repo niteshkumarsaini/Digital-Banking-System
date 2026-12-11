@@ -24,63 +24,77 @@ import java.util.concurrent.TimeUnit;
 @Slf4j
 @RequiredArgsConstructor
 public class TransactionEventConsumer {
-	private final TransactionRepository transactionRepository;
-	private RedisTemplate<String, String> redisTemplate;
-	private KafkaTemplate<String, Object> kafkaTemplate;
-	@Value("${transaction.otp-expire-minutes}")
-	private int otpExpireMinutes;
-	private static final String TRANSACTION_OTP_GENERATED_TOPIC = "transaction.otp.generated";
+  private final TransactionRepository transactionRepository;
+  private RedisTemplate<String, String> redisTemplate;
+  private KafkaTemplate<String, Object> kafkaTemplate;
+  private TransactionService transactionService;
+  @Value("${transaction.otp-expire-minutes}")
+  private int otpExpireMinutes;
+  private static final String TRANSACTION_OTP_GENERATED_TOPIC = "transaction.otp.generated";
 
-	/*
-	 * Consume verification.required 
-	 * Generate OTP and ask user to verify
-	 * @param payload
-	 */
+  /*
+   * Consume verification.required Generate OTP and ask user to verify
+   * 
+   * @param payload
+   */
 
-	@KafkaListener(topics = "verification.required")
-	public void consumeVerificationRequired(@Payload Map<String, Object> payload) {
-		try {
-			VerificationEvent verificationEvent = VerificationEvent.builder()
-					.transactionId(payload.get("transactionId").toString())
-					.accountNumber(payload.get("accountNumber").toString())
-					.amount(new BigDecimal(payload.get("amount").toString())).reason(payload.get("reason").toString())
-					.build();
-			log.info("Verification required - transaction: {} reason: {}", verificationEvent.getTransactionId(),
-					verificationEvent.getReason());
-			// checking into db
-			Transaction transaction = transactionRepository.findById(verificationEvent.getTransactionId()).orElseThrow(
-					() -> new RuntimeException("Transaction not found " + verificationEvent.getTransactionId()));
+  @KafkaListener(topics = "verification.required")
+  public void consumeVerificationRequired(@Payload Map<String, Object> payload) {
+    try {
+      VerificationEvent verificationEvent = VerificationEvent.builder()
+          .transactionId(payload.get("transactionId").toString())
+          .accountNumber(payload.get("accountNumber").toString())
+          .amount(new BigDecimal(payload.get("amount").toString())).reason(payload.get("reason").toString())
+          .build();
+      log.info("Verification required - transaction: {} reason: {}", verificationEvent.getTransactionId(),
+          verificationEvent.getReason());
+      // checking into db
+      Transaction transaction = transactionRepository.findById(verificationEvent.getTransactionId()).orElseThrow(
+          () -> new RuntimeException("Transaction not found " + verificationEvent.getTransactionId()));
 
-			// Idempotency check - check if already not processed or duplicate one
-			if (!transaction.getStatus().equals(TransactionStatus.PROCESSING)) {
-				// means already processed
-				log.warn("Transaction {} not PROCESSING - skipping", verificationEvent.getTransactionId());
-				return;
-			}
-			// Generate 6 digit otp
-			String otp = String.format("%06d", (int) (Math.random() * 900000) + 100000);
+      // Idempotency check - check if already not processed or duplicate one
+      if (!transaction.getStatus().equals(TransactionStatus.PROCESSING)) {
+        // means already processed
+        log.warn("Transaction {} not PROCESSING - skipping", verificationEvent.getTransactionId());
+        return;
+      }
+      // Generate 6 digit otp
+      String otp = String.format("%06d", (int) (Math.random() * 900000) + 100000);
 
-			// Store otp in Redis - expires in 5 minutes
-			String otpKey = "verification:otp" + verificationEvent.getTransactionId();
-			redisTemplate.opsForValue().set(otpKey, otp, otpExpireMinutes, TimeUnit.MINUTES);
+      // Store otp in Redis - expires in 5 minutes
+      String otpKey = "verification:otp" + verificationEvent.getTransactionId();
+      redisTemplate.opsForValue().set(otpKey, otp, otpExpireMinutes, TimeUnit.MINUTES);
 
-			// Update status
-			transaction.setStatus(TransactionStatus.PENDING_VERIFICATION);
-			transactionRepository.save(transaction);
+      // Update status
+      transaction.setStatus(TransactionStatus.PENDING_VERIFICATION);
+      transactionRepository.save(transaction);
 
-			log.info("OTP generated for transaction: {} expires in {} min", verificationEvent.getTransactionId(),
-					otpExpireMinutes);
-			// Notify user
-			VerificationNotificationEvent notificationEvent = VerificationNotificationEvent.builder()
-					.accountNumber(verificationEvent.getAccountNumber()).amount(verificationEvent.getAmount()).otp(otp)
-					.reason(verificationEvent.getReason()).transactionId(verificationEvent.getTransactionId()).build();
-			kafkaTemplate.send(TRANSACTION_OTP_GENERATED_TOPIC, notificationEvent.getTransactionId(),
-					notificationEvent);
+      log.info("OTP generated for transaction: {} expires in {} min", verificationEvent.getTransactionId(),
+          otpExpireMinutes);
+      // Notify user
+      VerificationNotificationEvent notificationEvent = VerificationNotificationEvent.builder()
+          .accountNumber(verificationEvent.getAccountNumber()).amount(verificationEvent.getAmount()).otp(otp)
+          .reason(verificationEvent.getReason()).transactionId(verificationEvent.getTransactionId()).build();
+      kafkaTemplate.send(TRANSACTION_OTP_GENERATED_TOPIC, notificationEvent.getTransactionId(),
+          notificationEvent);
 
-		} catch (Exception e) {
-			e.printStackTrace();
-		}
+    } catch (Exception e) {
+      e.printStackTrace();
+    }
 
-	}
+  }
+
+  @KafkaListener(topics = "transaction.check.clean")
+  public void consumeCheckCleanResult(@Payload Map<String, Object> payload) {
+    try {
+      String transactionId = (String) payload.get("transactionId");
+      transactionService.processCleanResult(transactionId);
+
+    } catch (Exception e) {
+      log.error("Error processing fraud check result: {}", e.getMessage());
+
+    }
+
+  }
 
 }

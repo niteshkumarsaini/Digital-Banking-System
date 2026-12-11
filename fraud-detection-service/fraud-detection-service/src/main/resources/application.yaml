@@ -1,10 +1,39 @@
 spring:
   application:
     name: fraud-detection-service
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: transaction-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring:
+          json:
+            trusted:
+              package: "*"
+            use:
+              type: java.util.HashMap
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+
+# Account Service url for Feign Client
 account:
   service:
-    url: http://localhost:8083
+    url: http://localhost:8081
+server:
+  port: 8084  
 fraud:
   max-transaction-per-minute: 5
   suspicious-amount-multiplier: 5
   max-balance-percentage: 0.90
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+
+  

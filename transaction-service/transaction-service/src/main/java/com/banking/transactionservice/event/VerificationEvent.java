@@ -12,8 +12,8 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class VerificationEvent {
-	private String transactionId;
-	private String accountNumber;
-	private BigDecimal amount;
-	private String reason;
+  private String transactionId;
+  private String accountNumber;
+  private BigDecimal amount;
+  private String reason;
 }

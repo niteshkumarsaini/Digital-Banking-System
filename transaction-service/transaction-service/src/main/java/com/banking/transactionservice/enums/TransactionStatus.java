@@ -13,10 +13,10 @@ package com.banking.transactionservice.enums;
  *                       
  * */
 public enum TransactionStatus {
-	PENDING,
-	PROCESSING,
-	COMPLETED,
-	PENDING_VERIFICATION,
-	FAILED,
-	FLAGGED
+  PENDING,
+  PROCESSING,
+  COMPLETED,
+  PENDING_VERIFICATION,
+  FAILED,
+  FLAGGED
 }

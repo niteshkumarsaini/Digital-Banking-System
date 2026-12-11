@@ -10,7 +10,7 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class FraudDetectedEvent {
-	private String transactionId;
-	private String accountNumber;
-	private String reason;
+  private String transactionId;
+  private String accountNumber;
+  private String reason;
 }

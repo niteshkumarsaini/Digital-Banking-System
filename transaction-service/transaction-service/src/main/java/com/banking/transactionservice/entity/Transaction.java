@@ -29,23 +29,23 @@ import lombok.NoArgsConstructor;
 @Builder
 @Table(name = "transactions")
 public class Transaction {
-	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	private String id;
-	@Column(nullable = false)
-	private String senderAccountNumber;
-	@Column(nullable = false)
-	private String receiverAccountNumber;
-	@Column(nullable = false, precision = 15, scale = 2)
-	private BigDecimal amount;
-	@Enumerated(EnumType.STRING)
-	private TransactionType transactionType;
-	@Enumerated(EnumType.STRING)
-	private TransactionStatus status;
-	private String description;
-	private String failureReason;
-	private String referenceNumber;
-	@CreationTimestamp
-	private LocalDateTime createdAt;
-	private LocalDateTime completedAt;
+  @Id
+  @GeneratedValue(strategy = GenerationType.UUID)
+  private String id;
+  @Column(nullable = false)
+  private String senderAccountNumber;
+  @Column(nullable = false)
+  private String receiverAccountNumber;
+  @Column(nullable = false, precision = 15, scale = 2)
+  private BigDecimal amount;
+  @Enumerated(EnumType.STRING)
+  private TransactionType transactionType;
+  @Enumerated(EnumType.STRING)
+  private TransactionStatus status;
+  private String description;
+  private String failureReason;
+  private String referenceNumber;
+  @CreationTimestamp
+  private LocalDateTime createdAt;
+  private LocalDateTime completedAt;
 }
