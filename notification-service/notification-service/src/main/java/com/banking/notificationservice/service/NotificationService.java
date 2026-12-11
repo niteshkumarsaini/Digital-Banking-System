@@ -84,7 +84,7 @@ public class NotificationService {
 	@KafkaListener(topics = "transaction.refunded")
 	public void consumeTransactionRefunded(@Payload Map<String, Object> payload) {
 		try {
-			String accountNumber = (String) payload.get("accountNumber");
+			String accountNumber = (String) payload.get("senderAccountNumber");
 			String reason = (String) payload.get("reason");
 			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
 			sendAlert(accountNumber, "REFUND PROCESSED",
@@ -102,7 +102,7 @@ public class NotificationService {
 	public void consumePaymentCompleted(@Payload Map<String, Object> payload) {
 		try {
 			String accountNumber = (String) payload.get("accountNumber");
-			String amount = (String) payload.get("amount");
+			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
 			sendAlert(accountNumber, "PAYMENT SUCCESFUL", String.format("Payment of %s completed. Razorpay ID: %s ",
 					amount, payload.get("razorpayPaymentId")));
 		}
@@ -117,7 +117,7 @@ public class NotificationService {
 	public void consumePaymentFailed(@Payload Map<String, Object> payload) {
 		try {
 			String accountNumber = (String) payload.get("accountNumber");
-			String amount = (String) payload.get("amount");
+			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
 			sendAlert(accountNumber, "PAYMENT FAILEd", String
 					.format("Payment of %s could not be processed. Please try again or contact support.", amount));
 		}

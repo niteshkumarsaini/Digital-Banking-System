@@ -1,6 +1,7 @@
 package com.banking.paymentservice.service;
 
 import java.math.BigDecimal;
+import com.razorpay.Utils;
 import java.util.Map;
 import java.util.UUID;
 
@@ -139,5 +140,30 @@ public class PaymentService {
 		return (Map<String, Object>) paymentWrapper.get("entity");
 
 	}
+	
+	public void verifyPayment(Map<String, String> request) throws RazorpayException {
+
+	    String razorpayOrderId = request.get("razorpay_order_id");
+	    String razorpayPaymentId = request.get("razorpay_payment_id");
+	    String razorpaySignature = request.get("razorpay_signature");
+
+	    // Verify payment signature
+	    JSONObject attributes = new JSONObject();
+	    attributes.put("razorpay_order_id", razorpayOrderId);
+	    attributes.put("razorpay_payment_id", razorpayPaymentId);
+	    attributes.put("razorpay_signature", razorpaySignature);
+
+	    boolean isValid = Utils.verifyPaymentSignature(
+	            attributes,
+	            razorpayKeySecret
+	    );
+
+	    if (!isValid) {
+	        throw new RuntimeException("Invalid payment signature");
+	    }
+
+	    log.info("Payment signature verified successfully for order: {}", razorpayOrderId);
+	}
+	
 
 }

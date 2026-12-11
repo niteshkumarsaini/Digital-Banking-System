@@ -21,13 +21,13 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
-@RequestMapping("/api/v1  ransactions")
+@RequestMapping("/api/v1/transactions")
 @Slf4j
 @RequiredArgsConstructor
 public class TransactionController {
   private final TransactionService transactionService;
 
-  @PostMapping("  ransfer")
+  @PostMapping("/transfer")
   public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request) {
     return ResponseEntity.status(HttpStatus.CREATED).body(transactionService.transfer(request));
 

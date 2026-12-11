@@ -37,5 +37,13 @@ public class PaymentController {
 		return ResponseEntity.ok("Webhook processed");
 
 	}
+	@PostMapping("/verify")
+	public ResponseEntity<String> verifyPayment(
+	        @RequestBody Map<String, String> request) throws RazorpayException {
+
+	    paymentService.verifyPayment(request);
+
+	    return ResponseEntity.ok("Payment signature verified");
+	}
 
 }

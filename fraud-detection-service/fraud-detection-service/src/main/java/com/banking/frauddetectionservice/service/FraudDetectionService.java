@@ -32,8 +32,8 @@ public class FraudDetectionService {
   private double suspiciousAmountMultiplier;
   @Value("${fraud.max-balance-percentage}")
   private double maxBalancePercentage;
-  private KafkaTemplate<String, Object> kafkaTemplate;
-  private RedisTemplate<String, String> redisTemplate;
+  private final KafkaTemplate<String, Object> kafkaTemplate;
+  private final RedisTemplate<String, String> redisTemplate;
 
   public void checkTransaction(Map<String, Object> payload) {
     String transactionId = (String) payload.get("transactionId");
