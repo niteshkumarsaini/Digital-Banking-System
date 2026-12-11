@@ -25,15 +25,16 @@ import java.util.concurrent.TimeUnit;
 @RequiredArgsConstructor
 public class TransactionEventConsumer {
 	private final TransactionRepository transactionRepository;
-	private RedisTemplate<String, String> redisTemplate;
-	private KafkaTemplate<String, Object> kafkaTemplate;
+	private final RedisTemplate<String, String> redisTemplate;
+	private final KafkaTemplate<String, Object> kafkaTemplate;
+	private final TransactionService transactionService;
 	@Value("${transaction.otp-expire-minutes}")
 	private int otpExpireMinutes;
 	private static final String TRANSACTION_OTP_GENERATED_TOPIC = "transaction.otp.generated";
 
 	/*
-	 * Consume verification.required 
-	 * Generate OTP and ask user to verify
+	 * Consume verification.required Generate OTP and ask user to verify
+	 * 
 	 * @param payload
 	 */
 
@@ -79,6 +80,19 @@ public class TransactionEventConsumer {
 
 		} catch (Exception e) {
 			e.printStackTrace();
+		}
+
+	}
+
+	@KafkaListener(topics = "fraud.check.clean")
+	public void consumeCheckCleanResult(@Payload Map<String, Object> payload) {
+		try {
+			String transactionId = (String) payload.get("transactionId");
+			transactionService.processCleanResult(transactionId);
+
+		} catch (Exception e) {
+			log.error("Error processing fraud check result: {}", e.getMessage());
+
 		}
 
 	}

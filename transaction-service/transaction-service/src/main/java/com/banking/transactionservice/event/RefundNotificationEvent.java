@@ -12,9 +12,9 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class RefundNotificationEvent {
-	private String transactionId;
-	private String senderAccountNumber;
-	private BigDecimal amount;
-	private String reason;
+  private String transactionId;
+  private String senderAccountNumber;
+  private BigDecimal amount;
+  private String reason;
 
 }

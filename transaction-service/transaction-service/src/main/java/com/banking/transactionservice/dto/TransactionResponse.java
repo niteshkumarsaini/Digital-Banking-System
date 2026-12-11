@@ -24,17 +24,17 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @Builder
 public class TransactionResponse {
-	private String id;
-	private String senderAccountNumber;
-	private String receiverAccountNumber;
-	private BigDecimal amount;
-	private TransactionType transactionType;
-	private TransactionStatus status;
-	private String description;
-	private String failureReason;
-	private String referenceNumber;
-	private LocalDateTime createdAt;
-	private LocalDateTime completedAt;
-	
+  private String id;
+  private String senderAccountNumber;
+  private String receiverAccountNumber;
+  private BigDecimal amount;
+  private TransactionType transactionType;
+  private TransactionStatus status;
+  private String description;
+  private String failureReason;
+  private String referenceNumber;
+  private LocalDateTime createdAt;
+  private LocalDateTime completedAt;
+  
 
 }

@@ -12,10 +12,10 @@ import lombok.NoArgsConstructor;
 @Data
 @Builder
 public class TransactionInitiatedEvent {
-	private String transactionId;
-	private String senderAccountNumber;
-	private String receiverAccountNumber;
-	private BigDecimal amount;
-	private String description;
+  private String transactionId;
+  private String senderAccountNumber;
+  private String receiverAccountNumber;
+  private BigDecimal amount;
+  private String description;
 
 }

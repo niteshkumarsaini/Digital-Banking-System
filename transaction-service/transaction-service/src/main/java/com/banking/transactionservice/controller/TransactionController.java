@@ -25,29 +25,29 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 @RequiredArgsConstructor
 public class TransactionController {
-	private final TransactionService transactionService;
+  private final TransactionService transactionService;
 
-	@PostMapping("/transfer")
-	public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(transactionService.transfer(request));
+  @PostMapping("/transfer")
+  public ResponseEntity<TransactionResponse> transfer(@Valid @RequestBody TransferRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(transactionService.transfer(request));
 
-	}
+  }
 
-	@GetMapping("/{transactionId}")
-	public ResponseEntity<TransactionResponse> getTransactionDetails(@PathVariable String transactionId) {
-		return ResponseEntity.ok(transactionService.getTransactionDetails(transactionId));
-	}
+  @GetMapping("/{transactionId}")
+  public ResponseEntity<TransactionResponse> getTransactionDetails(@PathVariable String transactionId) {
+    return ResponseEntity.ok(transactionService.getTransactionDetails(transactionId));
+  }
 
-	@GetMapping("/account/{accountNumber}")
-	public ResponseEntity<List<TransactionResponse>> getTransactionsByAccountNumber(
-			@PathVariable String accountNumber) {
-		return ResponseEntity.ok(transactionService.getTransactionHistory(accountNumber));
-	}
+  @GetMapping("/account/{accountNumber}")
+  public ResponseEntity<List<TransactionResponse>> getTransactionsByAccountNumber(
+      @PathVariable String accountNumber) {
+    return ResponseEntity.ok(transactionService.getTransactionHistory(accountNumber));
+  }
 
-	@PostMapping("/{transactionId}/verify")
-	public ResponseEntity<TransactionResponse> verifyOTP(@PathVariable String transactionId, @RequestParam String otp) {
-		log.info("Verifying OTP for transactionId: {} with otp: {}", transactionId, otp);
-		return ResponseEntity.ok(transactionService.verifyOTP(transactionId, otp));
-	}
+  @PostMapping("/{transactionId}/verify")
+  public ResponseEntity<TransactionResponse> verifyOTP(@PathVariable String transactionId, @RequestParam String otp) {
+    log.info("Verifying OTP for transactionId: {} with otp: {}", transactionId, otp);
+    return ResponseEntity.ok(transactionService.verifyOTP(transactionId, otp));
+  }
 
 }

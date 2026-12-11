@@ -1,6 +1,11 @@
 spring:
   application:
     name: transaction-service
+  data:
+    redis:
+      host: localhost
+      port: 6379
+      password: root
   datasource:
     url: jdbc:mysql://localhost:3306/transaction_db?createDatabaseIfNotExist=true
     username: root
@@ -16,17 +21,16 @@ spring:
   kafka:
     bootstrap-servers: localhost:9092
     consumer:
-      group-id: account-service-group
+      group-id: transaction-service-group
       auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
       properties:
-        spring:
-          json:
-            trusted:
-              package: "*"
-            use:
-             type: java.util.HashMap
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        "[spring.json.trusted.packages]": java.util
+        "[spring.json.use.type.headers]": false
+        "[spring.json.value.default.type]": java.util.HashMap
+        
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
@@ -41,4 +45,4 @@ management:
       exposure:
         include: health, info
 transaction:
-  otp-expire-minutes: 5			
+  otp-expire-minutes: 5

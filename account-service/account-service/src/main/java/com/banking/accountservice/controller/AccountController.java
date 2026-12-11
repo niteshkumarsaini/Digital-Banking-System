@@ -24,59 +24,59 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/accounts")
 public class AccountController {
-	private final AccountService accountService;
+  private final AccountService accountService;
 
-	/*
-	 * Account Creation Endpoint.
-	 */
-	@PostMapping
-	public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody CreateAccountRequest request) {
-		return ResponseEntity.status(HttpStatus.CREATED).body(accountService.createAccount(request));
+  /*
+   * Account Creation Endpoint.
+   */
+  @PostMapping
+  public ResponseEntity<AccountResponse> createAccount(@Valid @RequestBody CreateAccountRequest request) {
+    return ResponseEntity.status(HttpStatus.CREATED).body(accountService.createAccount(request));
 
-	}
+  }
 
-	/* Get Account Details using accountNumber */
+  /* Get Account Details using accountNumber */
 
-	@GetMapping("/{accountNumber}")
-	public ResponseEntity<AccountResponse> getAccount(@PathVariable String accountNumber) {
-		return ResponseEntity.ok(accountService.getAccount(accountNumber));
-	}
+  @GetMapping("/{accountNumber}")
+  public ResponseEntity<AccountResponse> getAccount(@PathVariable String accountNumber) {
+    return ResponseEntity.ok(accountService.getAccount(accountNumber));
+  }
 
-	@GetMapping("/{accountNumber}/balance")
-	public ResponseEntity<BigDecimal> getBalance(@PathVariable String accountNumber) {
-		return ResponseEntity.ok(accountService.getBalance(accountNumber));
+  @GetMapping("/{accountNumber}/balance")
+  public ResponseEntity<BigDecimal> getBalance(@PathVariable String accountNumber) {
+    return ResponseEntity.ok(accountService.getBalance(accountNumber));
 
-	}
+  }
 
-	@PutMapping("{accountNumber}/block")
-	public ResponseEntity<String> blockAccount(@PathVariable String accountNumber) {
-		accountService.blockAccount(accountNumber);
-		return ResponseEntity.ok("Account Blocked Successfully");
-	}
+  @PutMapping("{accountNumber}/block")
+  public ResponseEntity<String> blockAccount(@PathVariable String accountNumber) {
+    accountService.blockAccount(accountNumber);
+    return ResponseEntity.ok("Account Blocked Successfully");
+  }
 
-	/*
-	 * SAGA STEP 1: Deduct Balance Called by Transaction Service when transfer is
-	 * initiated.
-	 */
+  /*
+   * SAGA STEP 1: Deduct Balance Called by Transaction Service when transfer is
+   * initiated.
+   */
 
-	@PutMapping("{accountNumber}/deduct")
-	public ResponseEntity<String> deductAmount(@PathVariable String accountNumber, @RequestParam BigDecimal amount) {
-		accountService.deductBalance(accountNumber, amount);
-		return ResponseEntity.ok("Amount Deducted Successfully");
+  @PutMapping("{accountNumber}/deduct")
+  public ResponseEntity<String> deductAmount(@PathVariable String accountNumber, @RequestParam BigDecimal amount) {
+    accountService.deductBalance(accountNumber, amount);
+    return ResponseEntity.ok("Amount Deducted Successfully");
 
-	}
+  }
 
-	/**
-	 * SAGA STEP 4: Compensating Transaction endpoint. Called by Transaction Service
-	 * in two scenarios: 1) Fraud Detected -> refund sender (undo step 1) 2)
-	 * Transaction Completed -> Credit receiver
-	 * 
-	 */
+  /**
+   * SAGA STEP 4: Compensating Transaction endpoint. Called by Transaction Service
+   * in two scenarios: 1) Fraud Detected -> refund sender (undo step 1) 2)
+   * Transaction Completed -> Credit receiver
+   * 
+   */
 
-	@PutMapping("{accountNumber}/credit")
-	public ResponseEntity<String> creditBalance(@PathVariable String accountNumber, @RequestParam BigDecimal amount) {
-		accountService.creditBalance(accountNumber, amount);
-		return ResponseEntity.ok("Amount Credited Successfully");
+  @PutMapping("{accountNumber}/credit")
+  public ResponseEntity<String> creditBalance(@PathVariable String accountNumber, @RequestParam BigDecimal amount) {
+    accountService.creditBalance(accountNumber, amount);
+    return ResponseEntity.ok("Amount Credited Successfully");
 
-	}
+  }
 }
