@@ -1,16 +1,23 @@
-# Digital Banking System
+<div align="center">
 
-A **microservices-based digital banking application** built with Java
-and Spring Boot. The system supports bank account management, internal
-fund transfers, event-driven fraud detection, external payments through
-Razorpay, and transaction notifications.
+# 🏦 Digital Banking System
 
-The project demonstrates practical backend engineering concepts
-including **microservices architecture, asynchronous messaging with
-Apache Kafka, Redis caching, RESTful APIs, and distributed transaction
-management using the Saga Pattern**.
+### A Microservices-Based Banking Platform | Java • Spring Boot • Kafka • Redis
 
-------------------------------------------------------------------------
+<p>
+  <img src="https://img.shields.io/badge/Java-Backend-orange?logo=openjdk&logoColor=white" alt="Java">
+  <img src="https://img.shields.io/badge/Spring_Boot-Microservices-6DB33F?logo=springboot&logoColor=white" alt="Spring Boot">
+  <img src="https://img.shields.io/badge/Apache_Kafka-Event_Streaming-231F20?logo=apachekafka&logoColor=white" alt="Apache Kafka">
+  <img src="https://img.shields.io/badge/Redis-Caching-DC382D?logo=redis&logoColor=white" alt="Redis">
+  <img src="https://img.shields.io/badge/MySQL-Database-4479A1?logo=mysql&logoColor=white" alt="MySQL">
+  <img src="https://img.shields.io/badge/Razorpay-Payment_Gateway-0C2451?logo=razorpay&logoColor=white" alt="Razorpay">
+</p>
+
+**A backend-focused digital banking system demonstrating distributed services, event-driven processing, fraud validation, and external payment integration.**
+
+</div>
+
+---
 
 ## Table of Contents
 
@@ -33,7 +40,25 @@ management using the Saga Pattern**.
 
 ------------------------------------------------------------------------
 
-## Overview
+## ✨ Project Highlights
+
+| Capability | Implementation |
+|---|---|
+| Service architecture | Independent Spring Boot microservices |
+| Internal transfers | Transaction orchestration with the Saga Pattern |
+| Fraud validation | Asynchronous Kafka event flow |
+| External payments | Razorpay integration through Payment Service |
+| Performance | Redis caching for configured data |
+| Persistence | MySQL relational database |
+| API entry point | Spring Cloud Gateway |
+
+---
+
+## 📌 Overview
+
+This repository is intended as a practical backend engineering showcase. It separates banking capabilities into independently deployable services and uses the communication style best suited to each workflow: REST for request/response operations and Kafka for asynchronous event processing.
+
+
 
 The Digital Banking System is designed as a collection of independent
 services, each responsible for a specific banking capability. Services
@@ -54,7 +79,7 @@ Redis is used for caching and fast data retrieval, MySQL is used for
 persistent storage, and the Saga Pattern coordinates distributed
 operations that span multiple services.
 
-## Architecture
+## 🏗️ Architecture
 
 The application follows a microservices architecture with the following
 components:
@@ -126,7 +151,7 @@ components:
 individual service configurations for the exact runtime topology and
 communication setup.*
 
-## Microservices
+## 🧩 Microservices
 
 ### 1. Account Service
 
@@ -207,7 +232,7 @@ notification processing.
 
 ------------------------------------------------------------------------
 
-## Key Features
+## 🚀 Key Features
 
 -   **Microservices Architecture:** Independent services with clearly
     separated responsibilities.
@@ -236,7 +261,7 @@ notification processing.
 -   **Notifications:** Send notifications for relevant banking
     activities.
 
-## Internal Fund Transfer Workflow
+## 🔄 Internal Fund Transfer Workflow
 
 The internal fund transfer workflow is coordinated by the Transaction
 Service.
@@ -301,7 +326,7 @@ Transaction Service
    Notification Service: Send relevant notifications
 ```
 
-## External Payment Workflow
+## 💳 External Payment Workflow
 
 External payments are handled independently by the Payment Service using
 Razorpay.
@@ -347,7 +372,7 @@ Payment Result
 > account-to-account transfers are coordinated separately by the
 > Transaction Service.
 
-## Saga Pattern
+## 🔁 Distributed Transaction Management — Saga Pattern
 
 The Saga Pattern is used to manage distributed operations involved in
 internal fund transfers.
@@ -381,7 +406,7 @@ compensating actions when a workflow cannot be completed.
 This approach helps the application handle failures and maintain
 consistency across distributed services.
 
-## Technology Stack
+## 🛠️ Technology Stack
 
   Category                          Technology
   --------------------------------- ----------------------
@@ -398,7 +423,7 @@ consistency across distributed services.
   Build Tool                        Maven
   Containerization                  Docker
 
-## Prerequisites
+## 📋 Prerequisites
 
 Before running the application, ensure that the following tools and
 services are available:
@@ -416,7 +441,7 @@ services are available:
 Check the project's individual `pom.xml` files and service configuration
 to confirm the exact Java and dependency versions.
 
-## Getting Started
+## ⚙️ Getting Started
 
 ### 1. Clone the Repository
 
@@ -558,7 +583,7 @@ your compose file.
 
 ------------------------------------------------------------------------
 
-## Configuration
+## 🔐 Configuration
 
 The application requires service-specific configuration for database
 connections, Kafka, Redis, service URLs and payment gateway credentials.
@@ -590,7 +615,7 @@ property names actually used by your Spring Boot configuration.
 passwords, access tokens, or other secrets in your repository. Use test
 credentials for development.
 
-## API Endpoints
+## 🌐 API Endpoints
 
 The following endpoints are based on the controller implementations.
 
@@ -642,7 +667,7 @@ its configured routes.
 > because their exact controller mappings are not included in this
 > README.
 
-## Event-Driven Communication
+## 📨 Event-Driven Communication
 
 Apache Kafka is used for asynchronous communication between the
 Transaction Service and Fraud Detection Service.
@@ -660,7 +685,7 @@ The event-driven flow works as follows:
 This design reduces direct synchronous dependencies between transaction
 processing and fraud validation.
 
-## Caching
+## ⚡ Caching with Redis
 
 Redis is used as a caching layer to support faster data retrieval and
 reduce repeated database access.
@@ -669,7 +694,7 @@ The application can retrieve frequently accessed data from Redis where
 caching is configured, helping improve response time and reduce database
 load.
 
-## Project Structure
+## 📁 Project Structure
 
 The repository is organized around independent microservice projects. A
 simplified logical structure is shown below; actual directory names may
@@ -698,7 +723,7 @@ Digital-Banking-System/
 Each microservice contains its own application code, configuration and
 Maven build file.
 
-## Future Enhancements
+## 🔮 Future Enhancements
 
 Potential areas for further development include:
 
@@ -715,7 +740,17 @@ Potential areas for further development include:
 
 ------------------------------------------------------------------------
 
-## Author
+## 🧪 Development Notes
+
+- The API paths documented below are based on the Account Controller and Transaction Controller implementations shared for this project.
+- Service ports, Kafka topic names, database names, and exact environment-variable bindings should be taken from the current service configuration files.
+- The Docker Compose commands apply to the services actually defined in the repository's `docker-compose.yml`.
+- Use Razorpay test mode while developing and testing payment flows.
+
+---
+
+## 👨‍💻 Author
+
 
 **Nitesh Kumar**
 
@@ -723,9 +758,12 @@ Potential areas for further development include:
 
 ------------------------------------------------------------------------
 
-## Disclaimer
+---
 
-This project is developed for learning and demonstration purposes. Use
-Razorpay test mode and test credentials during development. It is not
-intended to be used as a production banking platform without appropriate
-security, compliance, reliability, and operational reviews.
+<div align="center">
+
+**Built with ☕ Java and Spring Boot**
+
+If you find this project useful, consider giving the repository a ⭐ on GitHub.
+
+</div>
