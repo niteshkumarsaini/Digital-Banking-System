@@ -16,5 +16,7 @@ public class PaymentCompletedEvent {
 	private String accountNumber;
 	private BigDecimal amount;
 	private String razorpayPaymentId;
+	private String email;
+	
 
 }

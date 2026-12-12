@@ -16,4 +16,5 @@ public class PaymentFailedEvent {
 	private String accountNumber;
 	private BigDecimal amount;
 	private String reason;
+	private String email;
 }

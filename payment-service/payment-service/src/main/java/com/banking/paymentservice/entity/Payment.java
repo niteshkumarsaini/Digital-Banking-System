@@ -13,6 +13,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -28,6 +29,7 @@ public class Payment {
 	@Id
 	@GeneratedValue(strategy = GenerationType.UUID)
 	private String id;
+	private String email;
 	private String razorpayOrderId;
 	private String razorpayPaymentId;
 	@Column(nullable = false)

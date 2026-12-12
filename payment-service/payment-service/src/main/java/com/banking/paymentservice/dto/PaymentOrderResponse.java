@@ -18,4 +18,5 @@ public class PaymentOrderResponse {
 	private String currency;
 	private String status;
 	private String razorpayKeyId;
+	private String email;
 }
