@@ -14,12 +14,14 @@ import com.banking.transactionservice.client.AccountServiceClient;
 import com.banking.transactionservice.dto.TransactionResponse;
 import com.banking.transactionservice.dto.TransferRequest;
 import com.banking.transactionservice.entity.Transaction;
+import com.banking.transactionservice.enums.KafkaTopics;
 import com.banking.transactionservice.enums.TransactionStatus;
 import com.banking.transactionservice.enums.TransactionType;
 import com.banking.transactionservice.event.FraudDetectedEvent;
 import com.banking.transactionservice.event.RefundNotificationEvent;
 import com.banking.transactionservice.event.TransactionCompletedEvent;
 import com.banking.transactionservice.event.TransactionInitiatedEvent;
+import com.banking.transactionservice.exception.TransactionNotFoundException;
 import com.banking.transactionservice.repository.TransactionRepository;
 
 import jakarta.validation.Valid;
@@ -31,10 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class TransactionService {
 	private final TransactionRepository transactionRepository;
-	private static final String TRANSACTION_INITIATED_TOPIC = "transaction.initiated";
-	private static final String TRANSACTION_COMPLETED_TOPIC = "transaction.completed";
-	private static final String TRANSACTION_REFUNDED_TOPIC = "transaction.refunded";
-	private static final String FRAUD_DETECTED_TOPIC = "fraud.detected";
 	private final AccountServiceClient accountServiceClient;
 	private final KafkaTemplate<String, Object> kafkaTemplate;
 	private final RedisTemplate<String, String> redisTemplate;
@@ -64,14 +62,14 @@ public class TransactionService {
 				.senderAccountNumber(savedTransaction.getSenderAccountNumber())
 				.receiverAccountNumber(savedTransaction.getReceiverAccountNumber())
 				.transactionId(savedTransaction.getId()).description(savedTransaction.getDescription()).build();
-		kafkaTemplate.send(TRANSACTION_INITIATED_TOPIC, savedTransaction.getId(), event);
+		kafkaTemplate.send(KafkaTopics.TRANSACTION_INITIATED_TOPIC, savedTransaction.getId(), event);
 		log.info("SAGA STEP-2 - TransactionInitiatedEvent published: {}", savedTransaction.getId());
 		return mapToTransactionResponse(savedTransaction);
 	}
 
 	public TransactionResponse getTransactionDetails(String transactionId) {
 		return mapToTransactionResponse(transactionRepository.findById(transactionId)
-				.orElseThrow(() -> new RuntimeException("Transaction Not Found: " + transactionId)));
+				.orElseThrow(() -> new TransactionNotFoundException(transactionId)));
 	}
 
 	public List<TransactionResponse> getTransactionHistory(String accountNumber) {
@@ -83,7 +81,7 @@ public class TransactionService {
 	public TransactionResponse verifyOTP(String transactionId, String otp) {
 		log.info("OTP verification for the transaction: {}", transactionId);
 		Transaction transaction = transactionRepository.findById(transactionId)
-				.orElseThrow(() -> new RuntimeException("Transaction not found " + transactionId));
+				.orElseThrow(() -> new TransactionNotFoundException(transactionId));
 		String otpKey = "verification:otp" + transactionId;
 		String storedOtp = redisTemplate.opsForValue().get(otpKey);
 		if (storedOtp == null) {
@@ -124,7 +122,7 @@ public class TransactionService {
 		RefundNotificationEvent refundEvent = RefundNotificationEvent.builder().transactionId(transaction.getId())
 				.senderAccountNumber(transaction.getSenderAccountNumber()).amount(transaction.getAmount())
 				.reason(reason).build();
-		kafkaTemplate.send(TRANSACTION_REFUNDED_TOPIC, transaction.getId(), refundEvent);
+		kafkaTemplate.send(KafkaTopics.TRANSACTION_REFUNDED_TOPIC, transaction.getId(), refundEvent);
 		log.info("SAGA COMPENSATION COMPLETE - {} refunded to {}", transaction.getAmount(),
 				transaction.getSenderAccountNumber());
 
@@ -134,7 +132,7 @@ public class TransactionService {
 		// Publish fraud.detected -> Account Service will block account
 		FraudDetectedEvent fraudEvent = FraudDetectedEvent.builder().transactionId(transaction.getId())
 				.accountNumber(transaction.getSenderAccountNumber()).reason(reason).build();
-		kafkaTemplate.send(FRAUD_DETECTED_TOPIC, fraudEvent.getTransactionId(), fraudEvent);
+		kafkaTemplate.send(KafkaTopics.FRAUD_DETECTED_TOPIC, fraudEvent.getTransactionId(), fraudEvent);
 		log.warn("fraud.detected published - account: {} will be blocked, Kindly contact to the bank",
 				fraudEvent.getAccountNumber());
 		// SAGA compensation - refund sender
@@ -161,7 +159,7 @@ public class TransactionService {
 				.senderAccountNumber(transaction.getSenderAccountNumber())
 				.receiverAccountNumber(transaction.getReceiverAccountNumber()).amount(transaction.getAmount())
 				.description(transaction.getDescription()).build();
-		kafkaTemplate.send(TRANSACTION_COMPLETED_TOPIC, transaction.getId(), completeEvent);
+		kafkaTemplate.send(KafkaTopics.TRANSACTION_COMPLETED_TOPIC, transaction.getId(), completeEvent);
 		log.info("SAGA COMPLETE - Transaction: {} completed", transaction.getId());
 	}
 

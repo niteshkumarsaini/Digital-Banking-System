@@ -10,12 +10,16 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 
+import com.banking.paymentservice.constant.KafkaTopics;
+import com.banking.paymentservice.constant.PaymentMessage;
 import com.banking.paymentservice.dto.CreatePaymentRequest;
 import com.banking.paymentservice.dto.PaymentOrderResponse;
 import com.banking.paymentservice.entity.Payment;
 import com.banking.paymentservice.enums.PaymentStatus;
 import com.banking.paymentservice.event.PaymentCompletedEvent;
 import com.banking.paymentservice.event.PaymentFailedEvent;
+import com.banking.paymentservice.exception.InvalidPaymentSignatureException;
+import com.banking.paymentservice.exception.PaymentNotFoundException;
 import com.banking.paymentservice.repository.PaymentRepository;
 import com.razorpay.Order;
 import com.razorpay.RazorpayClient;
@@ -29,8 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 @RequiredArgsConstructor
 public class PaymentService {
 	private final PaymentRepository paymentRepository;
-	private static final String PAYMENT_COMPLETED_TOPIC = "payment.completed";
-	private static final String PAYMENT_FAILED_TOPIC = "payment.failed";
 	private final KafkaTemplate<String, Object> kafkaTemplate;
 
 	@Value("${razorpay.key-id}")
@@ -62,17 +64,17 @@ public class PaymentService {
 				.currency("INR").description(request.getDescription()).paymentStatus(PaymentStatus.CREATED)
 				.razorpayOrderId(razorpayOrder.get("id").toString()).build();
 		Payment savedPayment = paymentRepository.save(payment);
-		return mapToPaymentOrderResponse(payment);
+		return mapToPaymentOrderResponse(savedPayment);
 
 	}
 
 	public void handleWebhook(Map<String, Object> payload) {
 		log.info("Received Razorpay webhook: {}", payload.get("event"));
 		String event = (String) payload.get("event");
-		if ("payment.captured".equals(event)) {
+		if (KafkaTopics.PAYMENT_CAPTURED_TOPIC.equals(event)) {
 			handlePaymentSuccess(payload);
 
-		} else if ("payment.failed".equals(event)) {
+		} else if (KafkaTopics.PAYMENT_FAILED_TOPIC.equals(event)) {
 			handlePaymentFailure(payload);
 
 		}
@@ -92,7 +94,7 @@ public class PaymentService {
 			String orderId = (String) paymentData.get("order_id");
 			String paymentId = (String) paymentData.get("id");
 			Payment payment = paymentRepository.findByRazorpayOrderId(orderId)
-					.orElseThrow(() -> new RuntimeException("Payment not found for order: " + orderId));
+					.orElseThrow(() -> new PaymentNotFoundException(orderId));
 			payment.setPaymentStatus(PaymentStatus.COMPLETED);
 			payment.setRazorpayPaymentId(paymentId);
 			paymentRepository.save(payment);
@@ -101,7 +103,7 @@ public class PaymentService {
 			PaymentCompletedEvent event = PaymentCompletedEvent.builder().accountNumber(payment.getAccountNumber())
 					.amount(payment.getAmount()).paymentId(payment.getId())
 					.razorpayPaymentId(payment.getRazorpayPaymentId()).build();
-			kafkaTemplate.send(PAYMENT_COMPLETED_TOPIC, payment.getId(), event);
+			kafkaTemplate.send(KafkaTopics.PAYMENT_COMPLETED_TOPIC, payment.getId(), event);
 			log.info("Payment completed: {}", payment.getId());
 
 		} catch (Exception e) {
@@ -116,16 +118,16 @@ public class PaymentService {
 			Map<String, Object> paymentData = extractPaymentData(payload);
 			String orderId = (String) paymentData.get("order_id");
 			Payment payment = paymentRepository.findByRazorpayOrderId(orderId)
-					.orElseThrow(() -> new RuntimeException("Payment not found for order: " + orderId));
+					.orElseThrow(() -> new PaymentNotFoundException(orderId));
 			payment.setPaymentStatus(PaymentStatus.FAILED);
-			payment.setFailureReason("Payment failed via Razorpay");
+			payment.setFailureReason(PaymentMessage.PAYMENT_FAILED_VIA_RAZORPAY);
 			paymentRepository.save(payment);
 
 			// Publish payment failed event
 			PaymentFailedEvent failedEvent = PaymentFailedEvent.builder().accountNumber(payment.getAccountNumber())
-					.amount(payment.getAmount()).paymentId(payment.getId()).reason("Payment failed via Razorpay")
-					.build();
-			kafkaTemplate.send(PAYMENT_FAILED_TOPIC, payment.getId(), failedEvent);
+					.amount(payment.getAmount()).paymentId(payment.getId())
+					.reason(PaymentMessage.PAYMENT_FAILED_VIA_RAZORPAY).build();
+			kafkaTemplate.send(KafkaTopics.PAYMENT_FAILED_TOPIC, payment.getId(), failedEvent);
 			log.info("Payment failed: {}", payment.getId());
 
 		} catch (Exception e) {
@@ -140,30 +142,26 @@ public class PaymentService {
 		return (Map<String, Object>) paymentWrapper.get("entity");
 
 	}
-	
+
 	public void verifyPayment(Map<String, String> request) throws RazorpayException {
 
-	    String razorpayOrderId = request.get("razorpay_order_id");
-	    String razorpayPaymentId = request.get("razorpay_payment_id");
-	    String razorpaySignature = request.get("razorpay_signature");
+		String razorpayOrderId = request.get("razorpay_order_id");
+		String razorpayPaymentId = request.get("razorpay_payment_id");
+		String razorpaySignature = request.get("razorpay_signature");
 
-	    // Verify payment signature
-	    JSONObject attributes = new JSONObject();
-	    attributes.put("razorpay_order_id", razorpayOrderId);
-	    attributes.put("razorpay_payment_id", razorpayPaymentId);
-	    attributes.put("razorpay_signature", razorpaySignature);
+		// Verify payment signature
+		JSONObject attributes = new JSONObject();
+		attributes.put("razorpay_order_id", razorpayOrderId);
+		attributes.put("razorpay_payment_id", razorpayPaymentId);
+		attributes.put("razorpay_signature", razorpaySignature);
 
-	    boolean isValid = Utils.verifyPaymentSignature(
-	            attributes,
-	            razorpayKeySecret
-	    );
+		boolean isValid = Utils.verifyPaymentSignature(attributes, razorpayKeySecret);
 
-	    if (!isValid) {
-	        throw new RuntimeException("Invalid payment signature");
-	    }
+		if (!isValid) {
+			throw new InvalidPaymentSignatureException();
+		}
 
-	    log.info("Payment signature verified successfully for order: {}", razorpayOrderId);
+		log.info("Payment signature verified successfully for order: {}", razorpayOrderId);
 	}
-	
 
 }

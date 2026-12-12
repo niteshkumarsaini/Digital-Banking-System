@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.banking.paymentservice.constant.PaymentMessage;
 import com.banking.paymentservice.dto.CreatePaymentRequest;
 import com.banking.paymentservice.dto.PaymentOrderResponse;
 import com.banking.paymentservice.service.PaymentService;
@@ -34,16 +35,16 @@ public class PaymentController {
 	@PostMapping("/webhook")
 	public ResponseEntity<String> handleWebhook(@RequestBody Map<String, Object> payload) {
 		paymentService.handleWebhook(payload);
-		return ResponseEntity.ok("Webhook processed");
+		return ResponseEntity.ok(PaymentMessage.WEBHOOK_PROCESSED);
 
 	}
+
 	@PostMapping("/verify")
-	public ResponseEntity<String> verifyPayment(
-	        @RequestBody Map<String, String> request) throws RazorpayException {
+	public ResponseEntity<String> verifyPayment(@RequestBody Map<String, String> request) throws RazorpayException {
 
-	    paymentService.verifyPayment(request);
+		paymentService.verifyPayment(request);
 
-	    return ResponseEntity.ok("Payment signature verified");
+		return ResponseEntity.ok(PaymentMessage.PAYMENT_SIGNATURE_VERIFIED);
 	}
 
 }

@@ -8,9 +8,11 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Service;
 
 import com.banking.transactionservice.entity.Transaction;
+import com.banking.transactionservice.enums.KafkaTopics;
 import com.banking.transactionservice.enums.TransactionStatus;
 import com.banking.transactionservice.event.VerificationEvent;
 import com.banking.transactionservice.event.VerificationNotificationEvent;
+import com.banking.transactionservice.exception.TransactionNotFoundException;
 import com.banking.transactionservice.repository.TransactionRepository;
 
 import lombok.RequiredArgsConstructor;
@@ -30,7 +32,6 @@ public class TransactionEventConsumer {
 	private final TransactionService transactionService;
 	@Value("${transaction.otp-expire-minutes}")
 	private int otpExpireMinutes;
-	private static final String TRANSACTION_OTP_GENERATED_TOPIC = "transaction.otp.generated";
 
 	/*
 	 * Consume verification.required Generate OTP and ask user to verify
@@ -38,7 +39,7 @@ public class TransactionEventConsumer {
 	 * @param payload
 	 */
 
-	@KafkaListener(topics = "verification.required")
+	@KafkaListener(topics = KafkaTopics.VERIFICATION_REQUIRED_TOPIC)
 	public void consumeVerificationRequired(@Payload Map<String, Object> payload) {
 		try {
 			VerificationEvent verificationEvent = VerificationEvent.builder()
@@ -49,8 +50,8 @@ public class TransactionEventConsumer {
 			log.info("Verification required - transaction: {} reason: {}", verificationEvent.getTransactionId(),
 					verificationEvent.getReason());
 			// checking into db
-			Transaction transaction = transactionRepository.findById(verificationEvent.getTransactionId()).orElseThrow(
-					() -> new RuntimeException("Transaction not found " + verificationEvent.getTransactionId()));
+			Transaction transaction = transactionRepository.findById(verificationEvent.getTransactionId())
+					.orElseThrow(() -> new TransactionNotFoundException(verificationEvent.getTransactionId()));
 
 			// Idempotency check - check if already not processed or duplicate one
 			if (!transaction.getStatus().equals(TransactionStatus.PROCESSING)) {
@@ -75,7 +76,7 @@ public class TransactionEventConsumer {
 			VerificationNotificationEvent notificationEvent = VerificationNotificationEvent.builder()
 					.accountNumber(verificationEvent.getAccountNumber()).amount(verificationEvent.getAmount()).otp(otp)
 					.reason(verificationEvent.getReason()).transactionId(verificationEvent.getTransactionId()).build();
-			kafkaTemplate.send(TRANSACTION_OTP_GENERATED_TOPIC, notificationEvent.getTransactionId(),
+			kafkaTemplate.send(KafkaTopics.TRANSACTION_OTP_GENERATED_TOPIC, notificationEvent.getTransactionId(),
 					notificationEvent);
 
 		} catch (Exception e) {
@@ -84,7 +85,7 @@ public class TransactionEventConsumer {
 
 	}
 
-	@KafkaListener(topics = "fraud.check.clean")
+	@KafkaListener(topics = KafkaTopics.FRAUD_CLEAN_CHECK_TOPIC)
 	public void consumeCheckCleanResult(@Payload Map<String, Object> payload) {
 		try {
 			String transactionId = (String) payload.get("transactionId");

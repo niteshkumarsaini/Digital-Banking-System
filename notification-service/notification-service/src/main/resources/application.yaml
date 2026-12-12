@@ -1,4 +1,18 @@
 spring:
+  mail:
+    host: smtp.gmail.com
+    port: 587
+    username: ${EMAIL_USERNAME}
+    password: ${EMAIL_PASSWORD}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+            required: true
+          ssl:
+            trust: smtp.gmail.com
   application:
     name: notification-service
   kafka:
@@ -23,3 +37,6 @@ management:
     web:
       exposure:
         include: health, info
+account:
+  service:
+    url: http://localhost:8081
