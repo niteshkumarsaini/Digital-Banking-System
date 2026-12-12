@@ -15,6 +15,7 @@ import com.banking.transactionservice.dto.TransactionResponse;
 import com.banking.transactionservice.dto.TransferRequest;
 import com.banking.transactionservice.entity.Transaction;
 import com.banking.transactionservice.enums.KafkaTopics;
+import com.banking.transactionservice.enums.Messages;
 import com.banking.transactionservice.enums.TransactionStatus;
 import com.banking.transactionservice.enums.TransactionType;
 import com.banking.transactionservice.event.FraudDetectedEvent;
@@ -87,7 +88,7 @@ public class TransactionService {
 		if (storedOtp == null) {
 			// OTP EXPIRED
 			log.warn("OTP expired for the transaction: {}", transactionId);
-			compensateTransaction(transaction, "OTP expired - transaction cancelled and amount refunded");
+			compensateTransaction(transaction, Messages.TRANSACTION_OTP_EXPIRED.getMessage());
 			return mapToTransactionResponse(transaction);
 		}
 
@@ -97,8 +98,7 @@ public class TransactionService {
 			log.warn("Wrong OTP - blocking account and refunding: {}", transactionId);
 			// deleting stored otp
 			redisTemplate.delete(otpKey);
-			blockAccountAndCompensate(transaction,
-					"Wrong OTP entered - transaction cancelled, " + "account blocked for security");
+			blockAccountAndCompensate(transaction, Messages.WRONG_OTP_ENTERED.getMessage());
 			return mapToTransactionResponse(transaction);
 		}
 		// OTP correct - complete transaction
@@ -114,8 +114,8 @@ public class TransactionService {
 		// Credit money back to sender synchronously
 		accountServiceClient.creditBalance(transaction.getSenderAccountNumber(), transaction.getAmount());
 		transaction.setStatus(TransactionStatus.FLAGGED);
-		transaction
-				.setFailureReason(reason + " - SAGA Compensation executed, amount refunded at " + LocalDateTime.now());
+		transaction.setFailureReason(
+				String.format(Messages.COMPENSATE_TRANSACTION_REFUND.getMessage(), reason, LocalDateTime.now()));
 		transactionRepository.save(transaction);
 
 		// Publish refund event - Notification service will alert user
@@ -166,7 +166,7 @@ public class TransactionService {
 	public void processCleanResult(String transactionId) {
 		// fetch transaction
 		Transaction transaction = transactionRepository.findById(transactionId)
-				.orElseThrow(() -> new RuntimeException("Transaction not found: " + transactionId));
+				.orElseThrow(() -> new TransactionNotFoundException(transactionId));
 
 		// Idempotency check
 		if (transaction.getStatus() != TransactionStatus.PROCESSING) {
@@ -179,4 +179,24 @@ public class TransactionService {
 		completeTransaction(transaction);
 
 	}
+
+	public void refundExpiredVerification(String transactionId) {
+		Transaction transaction = transactionRepository.findById(transactionId)
+				.orElseThrow(() -> new TransactionNotFoundException(transactionId));
+
+		if (transaction.getStatus() != TransactionStatus.PENDING_VERIFICATION) {
+			return;
+		}
+
+		LocalDateTime expiresAt = transaction.getVerificationExpiresAt();
+
+		if (expiresAt == null || expiresAt.isAfter(LocalDateTime.now())) {
+			return;
+		}
+
+		redisTemplate.delete("verification:otp:" + transactionId);
+
+		compensateTransaction(transaction, Messages.REFUND_EXPIRES_VERIFICATION.getMessage());
+	}
+
 }

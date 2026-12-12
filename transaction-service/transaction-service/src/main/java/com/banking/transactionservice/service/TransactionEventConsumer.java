@@ -19,6 +19,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
@@ -65,7 +66,9 @@ public class TransactionEventConsumer {
 			// Store otp in Redis - expires in 5 minutes
 			String otpKey = "verification:otp" + verificationEvent.getTransactionId();
 			redisTemplate.opsForValue().set(otpKey, otp, otpExpireMinutes, TimeUnit.MINUTES);
-
+			// Save the deadline in the database
+			LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(otpExpireMinutes);
+			transaction.setVerificationExpiresAt(expiresAt);
 			// Update status
 			transaction.setStatus(TransactionStatus.PENDING_VERIFICATION);
 			transactionRepository.save(transaction);

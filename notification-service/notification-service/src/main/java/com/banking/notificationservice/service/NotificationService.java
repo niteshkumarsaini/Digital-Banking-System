@@ -29,17 +29,23 @@ public class NotificationService {
 			String reason = (String) payload.get("reason");
 			String otp = (String) payload.get("otp");
 
-			sendAlert(accountNumber, Messages.TRANSACTION_VERIFICATION_REQUIRED.getSubject(),
-					String.format(Messages.TRANSACTION_VERIFICATION_REQUIRED.getMessage(), amount, otp));
+			sendAlertTransactionAlert(accountNumber, Messages.TRANSACTION_VERIFICATION_REQUIRED.getSubject(),
+					String.format(Messages.TRANSACTION_VERIFICATION_REQUIRED.getMessage(),reason, amount, otp));
 		} catch (Exception e) {
 			log.error("Error sending OTP notification: {}", e.getMessage());
 		}
 
 	}
 
-	public void sendAlert(String accountNumber, String subject, String message) {
+	public void sendAlertTransactionAlert(String accountNumber, String subject, String message) {
 		EmailEvent event = EmailEvent.builder().accountNumber(accountNumber).subject(subject).message(message).build();
-		kafkaTemplate.send(KafkaTopics.MAIL_NOTIFICATION, accountNumber, event);
+		kafkaTemplate.send(KafkaTopics.TRANSACTION_MAIL_NOTIFICATION, accountNumber, event);
+
+	}
+
+	public void sendPaymentAlert(String accountNumber, String subject, String message, String email) {
+		EmailEvent event = EmailEvent.builder().accountNumber(accountNumber).subject(subject).message(message).build();
+		kafkaTemplate.send(KafkaTopics.PAYMENT_MAIL_NOTIFICATION, accountNumber, event);
 
 	}
 
@@ -53,11 +59,11 @@ public class NotificationService {
 			String description = (String) payload.get("description");
 
 			// Debit alert
-			sendAlert(senderAccountNumber, Messages.PAYMENT_DEBIT_ALERT.getSubject(),
+			sendAlertTransactionAlert(senderAccountNumber, Messages.PAYMENT_DEBIT_ALERT.getSubject(),
 					String.format(Messages.PAYMENT_DEBIT_ALERT.getMessage(), amount, senderAccountNumber));
 
 			// Credit alert
-			sendAlert(receiverAccountNumber, Messages.PAYMENT_CREDIT_ALERT.getSubject(),
+			sendAlertTransactionAlert(receiverAccountNumber, Messages.PAYMENT_CREDIT_ALERT.getSubject(),
 					String.format(Messages.PAYMENT_CREDIT_ALERT.getMessage(), amount, receiverAccountNumber));
 
 		} catch (Exception e) {
@@ -72,7 +78,7 @@ public class NotificationService {
 		try {
 			String accountNumber = (String) payload.get("accountNumber");
 			String reason = (String) payload.get("reason");
-			sendAlert(accountNumber, Messages.SUSPICIOUS_ACTIVITY_DETECTED.getSubject(),
+			sendAlertTransactionAlert(accountNumber, Messages.SUSPICIOUS_ACTIVITY_DETECTED.getSubject(),
 					String.format(Messages.SUSPICIOUS_ACTIVITY_DETECTED.getMessage(), accountNumber, reason));
 
 		} catch (Exception e) {
@@ -87,7 +93,7 @@ public class NotificationService {
 			String accountNumber = (String) payload.get("senderAccountNumber");
 			String reason = (String) payload.get("reason");
 			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
-			sendAlert(accountNumber, Messages.REFUND_PROCESSED.getSubject(),
+			sendAlertTransactionAlert(accountNumber, Messages.REFUND_PROCESSED.getSubject(),
 					String.format(Messages.REFUND_PROCESSED.getMessage(), amount, reason, amount, accountNumber));
 
 		} catch (Exception e) {
@@ -100,9 +106,11 @@ public class NotificationService {
 	public void consumePaymentCompleted(@Payload Map<String, Object> payload) {
 		try {
 			String accountNumber = (String) payload.get("accountNumber");
+			String email = (String) payload.get("email");
 			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
-			sendAlert(accountNumber, "PAYMENT SUCCESFUL", String.format("Payment of %s completed. Razorpay ID: %s ",
-					amount, payload.get("razorpayPaymentId")));
+			sendPaymentAlert(accountNumber, Messages.PAYMENT_SUCCESSFUL.getSubject(),
+					String.format(Messages.PAYMENT_SUCCESSFUL.getMessage(), amount, payload.get("razorpayPaymentId")),
+					email);
 		}
 
 		catch (Exception e) {
@@ -116,8 +124,9 @@ public class NotificationService {
 		try {
 			String accountNumber = (String) payload.get("accountNumber");
 			BigDecimal amount = new BigDecimal(payload.get("amount").toString());
-			sendAlert(accountNumber, Messages.PAYMENT_SUCCESSFUL.getSubject(),
-					String.format(Messages.PAYMENT_SUCCESSFUL.getMessage(), amount));
+			String email = (String) payload.get("email");
+			sendPaymentAlert(accountNumber, Messages.FAILED_PAYMENT.getSubject(),
+					String.format(Messages.FAILED_PAYMENT.getMessage(), amount), email);
 		}
 
 		catch (Exception e) {

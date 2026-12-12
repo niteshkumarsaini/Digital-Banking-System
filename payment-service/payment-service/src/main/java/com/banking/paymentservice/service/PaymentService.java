@@ -61,8 +61,8 @@ public class PaymentService {
 
 		// Save payment record
 		Payment payment = Payment.builder().accountNumber(request.getAccountNumber()).amount(request.getAmount())
-				.currency("INR").description(request.getDescription()).paymentStatus(PaymentStatus.CREATED)
-				.razorpayOrderId(razorpayOrder.get("id").toString()).build();
+				.email(request.getEmail()).currency("INR").description(request.getDescription())
+				.paymentStatus(PaymentStatus.CREATED).razorpayOrderId(razorpayOrder.get("id").toString()).build();
 		Payment savedPayment = paymentRepository.save(payment);
 		return mapToPaymentOrderResponse(savedPayment);
 
@@ -84,7 +84,7 @@ public class PaymentService {
 	private PaymentOrderResponse mapToPaymentOrderResponse(Payment payment) {
 		return PaymentOrderResponse.builder().amount(payment.getAmount()).currency(payment.getCurrency())
 				.paymentId(payment.getId()).razorpayOrderId(payment.getRazorpayOrderId()).razorpayKeyId(razorpayKeyId)
-				.status(payment.getPaymentStatus().toString()).build();
+				.email(payment.getEmail()).status(payment.getPaymentStatus().toString()).build();
 	}
 
 	private void handlePaymentSuccess(Map<String, Object> payload) {
@@ -100,7 +100,7 @@ public class PaymentService {
 			paymentRepository.save(payment);
 
 			// Publish payment completed event
-			PaymentCompletedEvent event = PaymentCompletedEvent.builder().accountNumber(payment.getAccountNumber())
+			PaymentCompletedEvent event = PaymentCompletedEvent.builder().accountNumber(payment.getAccountNumber()).email(payment.getEmail())
 					.amount(payment.getAmount()).paymentId(payment.getId())
 					.razorpayPaymentId(payment.getRazorpayPaymentId()).build();
 			kafkaTemplate.send(KafkaTopics.PAYMENT_COMPLETED_TOPIC, payment.getId(), event);
@@ -124,7 +124,7 @@ public class PaymentService {
 			paymentRepository.save(payment);
 
 			// Publish payment failed event
-			PaymentFailedEvent failedEvent = PaymentFailedEvent.builder().accountNumber(payment.getAccountNumber())
+			PaymentFailedEvent failedEvent = PaymentFailedEvent.builder().accountNumber(payment.getAccountNumber()).email(payment.getEmail())
 					.amount(payment.getAmount()).paymentId(payment.getId())
 					.reason(PaymentMessage.PAYMENT_FAILED_VIA_RAZORPAY).build();
 			kafkaTemplate.send(KafkaTopics.PAYMENT_FAILED_TOPIC, payment.getId(), failedEvent);

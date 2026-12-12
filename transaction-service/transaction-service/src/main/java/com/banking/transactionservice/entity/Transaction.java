@@ -48,4 +48,5 @@ public class Transaction {
   @CreationTimestamp
   private LocalDateTime createdAt;
   private LocalDateTime completedAt;
+  private LocalDateTime verificationExpiresAt;
 }
