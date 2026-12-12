@@ -34,7 +34,11 @@
 -   [Configuration](#configuration)
 -   [API Endpoints](#api-endpoints)
 -   [Event-Driven Communication](#event-driven-communication)
--   [Caching](#caching)
+-   [Exception Handling and API Errors](#-exception-handling-and-api-errors)
+-   [Email Notifications](#-email-notifications)
+-   [Exception Handling and API Errors](#-exception-handling-and-api-errors)
+-   [Email Notifications](#-email-notifications)
+-   [Caching and OTP Storage with Redis](#-caching-and-otp-storage-with-redis)
 -   [Project Structure](#project-structure)
 -   [Future Enhancements](#future-enhancements)
 
@@ -48,7 +52,10 @@
 | Internal transfers | Transaction orchestration with the Saga Pattern |
 | Fraud validation | Asynchronous Kafka event flow |
 | External payments | Razorpay integration through Payment Service |
-| Performance | Redis caching for configured data |
+| Performance and OTP lifecycle | Redis caching and short-lived OTP storage |
+| Exception handling | Centralized API error responses for account errors |
+| Expired verification | Scheduled refund for transfers left pending beyond the OTP deadline |
+| Email notifications | HTML-formatted transaction notification messages |
 | Persistence | MySQL relational database |
 | API entry point | Spring Cloud Gateway |
 
@@ -181,7 +188,7 @@ information by transaction ID. - Retrieve transaction history for an
 account. - Verify transactions using OTP. - Coordinate the internal
 transfer workflow with the Account Service and Fraud Detection
 Service. - Handle successful, rejected, and compensating transaction
-paths.
+paths. - Automatically refund transfers that remain pending after the OTP verification deadline.
 
 **Example API operations:** - `POST /api/v1/transactions/transfer` -
 `GET /api/v1/transactions/{transactionId}` -
@@ -260,6 +267,9 @@ notification processing.
     Gateway.
 -   **Notifications:** Send notifications for relevant banking
     activities.
+-   **Global Exception Handling:** Return consistent error messages and appropriate HTTP statuses for handled account exceptions.
+-   **HTML Email Messages:** Send styled banking notifications for transactions and OTP verification.
+-   **Automatic Expiry Refund:** Refund the sender when a transfer remains pending after its OTP verification deadline.
 
 ## 🔄 Internal Fund Transfer Workflow
 
@@ -284,7 +294,8 @@ Service.
 8.  If the transaction is rejected due to fraud, the Transaction Service
     initiates the appropriate compensating action, such as refunding the
     sender's account.
-9.  The Notification Service handles relevant notifications.
+9.  If verification is required, the transaction remains pending until the customer verifies the OTP or the deadline expires.
+10. The Notification Service handles relevant notifications.
 
 ``` text
 Customer
@@ -326,6 +337,16 @@ Transaction Service
    Notification Service: Send relevant notifications
 ```
 
+
+### OTP Verification and Automatic Expiry Refund
+
+When fraud validation requires additional verification, the Transaction Service changes the transaction status to `PENDING_VERIFICATION`, generates an OTP, and stores the OTP in Redis with a configured time-to-live. The verification deadline is also persisted with the transaction so it can be checked independently of Redis.
+
+- **Valid OTP before expiry:** Complete the transaction and continue the transfer workflow.
+- **Invalid OTP:** Apply the configured fraud response and compensate the transfer by refunding the sender.
+- **No verification before expiry:** A scheduled job checks for transactions that are still `PENDING_VERIFICATION` and whose persisted verification deadline has passed. It initiates the compensation flow, refunds the sender, updates the transaction status, and publishes a refund notification event.
+
+The scheduler rechecks transaction status before refunding, so a transaction that has already been completed or otherwise processed is skipped. The OTP is short-lived in Redis; the persisted deadline allows the application to identify abandoned verification attempts.
 ## 💳 External Payment Workflow
 
 External payments are handled independently by the Payment Service using
@@ -667,6 +688,10 @@ its configured routes.
 > because their exact controller mappings are not included in this
 > README.
 
+
+## 🛡️ Exception Handling and API Errors
+
+The Account Service uses a global exception handler (`@RestControllerAdvice`) to map known account exceptions to HTTP responses with an error body. For example, a missing account returns `404 Not Found`, while an account that already exists returns `409 Conflict`. Invalid account state and insufficient-balance errors return a client error response. This keeps API errors consistent and gives clients a meaningful message and status.
 ## 📨 Event-Driven Communication
 
 Apache Kafka is used for asynchronous communication between the
@@ -685,7 +710,11 @@ The event-driven flow works as follows:
 This design reduces direct synchronous dependencies between transaction
 processing and fraud validation.
 
-## ⚡ Caching with Redis
+## ✉️ Email Notifications
+
+The Notification Service consumes notification events asynchronously and sends HTML-formatted emails. The message content is embedded in the notification message definitions, allowing transaction alerts and verification notifications to use a consistent bank-style presentation without separate template files.
+
+## ⚡ Caching and OTP Storage with Redis
 
 Redis is used as a caching layer to support faster data retrieval and
 reduce repeated database access.
@@ -767,3 +796,8 @@ Potential areas for further development include:
 If you find this project useful, consider giving the repository a ⭐ on GitHub.
 
 </div>
+
+
+
+
+
